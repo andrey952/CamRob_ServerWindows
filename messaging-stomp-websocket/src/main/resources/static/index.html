@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Камера</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+        #image-container {
+            max-width: 800px;
+            margin: 0 auto;
+            text-align: center;
+        }
+        img {
+            max-width: 100%;
+            height: auto;
+            border: 1px solid #ddd;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .status {
+            margin-top: 10px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+<div id="image-container">
+    <img id="camera-image" src="" alt="Изображение камеры">
+    <div class="status" id="status">Ожидание изображения...</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+<script>
+    const imageElement = document.getElementById('camera-image');
+    const statusElement = document.getElementById('status');
+
+
+    // Функция обновления изображения
+    async function refreshImage() {
+        try {
+            // Добавляем timestamp, чтобы обойти кэширование
+            const timestamp = new Date().getTime();
+            const response = await fetch(`/api/current-image?t=${timestamp}`, {
+                method: 'GET',
+                headers: {
+                    'Cache-Control': 'no-cache, no-store, must-revalidate',
+                    'Pragma': 'no-cache',
+                    'Expires': '0'
+                }
+            });
+
+            if (response.ok) {
+                const imageBase64 = await response.text();
+                if (imageBase64 && imageBase64.length > 0) {
+                    imageElement.src = 'data:image/jpeg;base64,' + imageBase64;
+                    statusElement.textContent = 'Изображение обновлено';
+                } else {
+                    statusElement.textContent = 'Нет данных';
+                }
+            } else {
+                statusElement.textContent = `Ошибка сервера: ${response.status}`;
+            }
+        } catch (error) {
+            statusElement.textContent = 'Ошибка сети: ' + error.message;
+        }
+    }
+
+    // Запускаем обновление каждую секунду
+    setInterval(refreshImage, 1000);
+
+    // Первое обновление сразу после загрузки
+    window.addEventListener('load', refreshImage);
+</script>
+
+</body>
+</html>
